@@ -1,0 +1,17 @@
+# Build results
+bin/
+obj/
+
+# IDE files
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Local database files
+*.db
+*.db-shm
+*.db-wal
+
+# Local secrets
+appsettings.*.local.json
