@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +11,7 @@ using ShopFlow.Services;
 namespace ShopFlow.Controllers;
 
 /// <summary>
-/// مدیریت کاربران، ثبت‌نام و ورود
+/// مدیریت کاربران، ثبت‌نام، ورود و نقش‌ها
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
@@ -30,9 +32,14 @@ public class UsersController : ControllerBase
     /// دریافت لیست کاربران (بدون اطلاعات حساس)
     /// </summary>
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll([FromQuery] UserRole? role = null)
     {
-        var users = await _db.Users.AsNoTracking().OrderBy(u => u.Id).ToListAsync();
+        var query = _db.Users.AsNoTracking().AsQueryable();
+
+        if (role.HasValue)
+            query = query.Where(u => u.Role == role.Value);
+
+        var users = await query.OrderBy(u => u.Id).ToListAsync();
         return Ok(users.Select(UserResponse.FromUser));
     }
 
@@ -53,6 +60,9 @@ public class UsersController : ControllerBase
     /// ثبت‌نام کاربر جدید با نقش مشتری
     /// </summary>
     [HttpPost("register")]
+    [ProducesResponseType(typeof(UserResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Register(UserRegisterInput input)
     {
         var email = input.Email.Trim().ToLowerInvariant();
@@ -78,6 +88,8 @@ public class UsersController : ControllerBase
     /// ورود کاربر و دریافت توکن JWT
     /// </summary>
     [HttpPost("login")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Login(LoginInput input)
     {
         var email = input.Email.Trim().ToLowerInvariant();
@@ -106,5 +118,98 @@ public class UsersController : ControllerBase
             expiresInMinutes = _tokenService.ExpiresMinutes,
             user = UserResponse.FromUser(user)
         });
+    }
+
+    /// <summary>
+    /// دریافت اطلاعات کاربر وارد‌شده (نیازمند توکن)
+    /// </summary>
+    [Authorize]
+    [HttpGet("me")]
+    public async Task<IActionResult> GetProfile()
+    {
+        var user = await GetCurrentUserAsync();
+        if (user is null)
+            return NotFound(new { message = "کاربر پیدا نشد", status = 404 });
+
+        return Ok(UserResponse.FromUser(user));
+    }
+
+    /// <summary>
+    /// ویرایش نام کاربر وارد‌شده (نیازمند توکن)
+    /// </summary>
+    [Authorize]
+    [HttpPut("me")]
+    public async Task<IActionResult> UpdateProfile(UserUpdateInput input)
+    {
+        var user = await GetCurrentUserAsync();
+        if (user is null)
+            return NotFound(new { message = "کاربر پیدا نشد", status = 404 });
+
+        user.FullName = input.FullName.Trim();
+        await _db.SaveChangesAsync();
+
+        return Ok(UserResponse.FromUser(user));
+    }
+
+    /// <summary>
+    /// پنل مدیریت (فقط کاربران با نقش Admin)
+    /// </summary>
+    [Authorize(Roles = nameof(UserRole.Admin))]
+    [HttpGet("admin-panel")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> AdminPanel()
+    {
+        var paidOrders = await _db.Orders
+            .Where(o => o.Status == OrderStatus.Paid)
+            .Select(o => o.TotalPrice)
+            .ToListAsync();
+
+        return Ok(new
+        {
+            message = "به پنل مدیریت خوش آمدید",
+            totalUsers = await _db.Users.CountAsync(),
+            totalProducts = await _db.Products.CountAsync(),
+            totalOrders = await _db.Orders.CountAsync(),
+            totalSales = paidOrders.Sum()
+        });
+    }
+
+    /// <summary>
+    /// حذف کاربر (فقط مدیر)
+    /// </summary>
+    [Authorize(Roles = nameof(UserRole.Admin))]
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == id);
+        if (user is null)
+            return NotFound(new { message = "کاربر پیدا نشد", status = 404 });
+
+        var currentId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (currentId == id.ToString())
+            return BadRequest(new { message = "نمی‌توانید حساب کاربری خودتان را حذف کنید", status = 400 });
+
+        if (await _db.Orders.AnyAsync(o => o.UserId == id))
+            return Conflict(new { message = "این کاربر سفارش ثبت‌شده دارد و قابل حذف نیست", status = 409 });
+
+        _db.Users.Remove(user);
+        await _db.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    private Task<User?> GetCurrentUserAsync()
+    {
+        var idValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(idValue, out var id))
+            return Task.FromResult<User?>(null);
+
+        return _db.Users.FirstOrDefaultAsync(u => u.Id == id);
     }
 }
