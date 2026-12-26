@@ -1,0 +1,115 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using ShopFlow.Data;
+
+namespace ShopFlow.Controllers;
+
+/// <summary>
+/// سرویس‌های سیستمی: سلامت، آمار، زمان سرور و نمونه خطاهای HTTP
+/// </summary>
+[ApiController]
+[Route("api/[controller]")]
+public class SystemController : ControllerBase
+{
+    private readonly AppDbContext _db;
+
+    public SystemController(AppDbContext db)
+    {
+        _db = db;
+    }
+
+    /// <summary>
+    /// بررسی سلامت سرویس و اتصال پایگاه داده
+    /// </summary>
+    [HttpGet("health")]
+    public async Task<IActionResult> Health()
+    {
+        var canConnect = await _db.Database.CanConnectAsync();
+
+        return Ok(new
+        {
+            status = canConnect ? "Healthy" : "Degraded",
+            database = canConnect ? "Connected" : "Disconnected",
+            time = DateTime.Now
+        });
+    }
+
+    /// <summary>
+    /// آمار کلی فروشگاه
+    /// </summary>
+    [HttpGet("stats")]
+    public async Task<IActionResult> Stats()
+    {
+        var paidTotals = await _db.Orders
+            .Where(o => o.Status == Models.OrderStatus.Paid)
+            .Select(o => o.TotalPrice)
+            .ToListAsync();
+
+        return Ok(new
+        {
+            products = await _db.Products.CountAsync(),
+            users = await _db.Users.CountAsync(),
+            orders = await _db.Orders.CountAsync(),
+            pendingOrders = await _db.Orders.CountAsync(o => o.Status == Models.OrderStatus.Pending),
+            lowStockProducts = await _db.Products.CountAsync(p => p.Stock <= 3),
+            totalSales = paidTotals.Sum(),
+            generatedAt = DateTime.Now
+        });
+    }
+
+    /// <summary>
+    /// ساعت جاری سرور
+    /// </summary>
+    [HttpGet("time")]
+    public IActionResult Time()
+    {
+        return Ok(new { serverTime = DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss") });
+    }
+
+    /// <summary>
+    /// نمایش لیست Enumهای کاربری سیستم
+    /// </summary>
+    [HttpGet("enums")]
+    public IActionResult Enums()
+    {
+        return Ok(new
+        {
+            userRoles = Enum.GetNames<Models.UserRole>(),
+            orderStatuses = Enum.GetNames<Models.OrderStatus>()
+        });
+    }
+
+    /// <summary>
+    /// شبیه‌سازی کدهای خطای رایج HTTP
+    /// </summary>
+    /// <param name="code">کد وضعیت موردنظر مانند 400، 401، 403، 404، 409، 429، 500</param>
+    [HttpGet("error/{code:int}")]
+    public IActionResult ErrorDemo(int code)
+    {
+        return code switch
+        {
+            400 => BadRequest(new { message = "درخواست نامعتبر (Bad Request)", status = 400 }),
+            401 => Unauthorized(new { message = "عدم احراز هویت (Unauthorized)", status = 401 }),
+            403 => StatusCode(403, new { message = "دسترسی ممنوع (Forbidden)", status = 403 }),
+            404 => NotFound(new { message = "پیدا نشد (Not Found)", status = 404 }),
+            409 => Conflict(new { message = "تداخل در داده (Conflict)", status = 409 }),
+            500 => StatusCode(500, new { message = "خطای داخلی سرور (Internal Server Error)", status = 500 }),
+            _ => BadRequest(new
+            {
+                message = "کد خطای پشتیبانی‌شده: 400، 401، 403، 404، 409، 500",
+                status = 400
+            })
+        };
+    }
+
+    /// <summary>
+    /// تست محدودیت نرخ درخواست (۳ درخواست در هر ۱۰ ثانیه)
+    /// </summary>
+    [HttpGet("rate-limited")]
+    [EnableRateLimiting("demo")]
+    public IActionResult RateLimited()
+    {
+        return Ok(new { message = "درخواست در محدوده مجاز انجام شد", time = DateTime.Now });
+    }
+}
