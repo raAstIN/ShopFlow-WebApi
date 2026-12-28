@@ -93,11 +93,16 @@ public class SystemController : ControllerBase
             401 => Unauthorized(new { message = "احراز هویت انجام نشده است (Unauthorized)", status = 401 }),
             403 => StatusCode(403, new { message = "شما به این بخش دسترسی ندارید (Forbidden)", status = 403 }),
             404 => NotFound(new { message = "منبع مورد نظر پیدا نشد (Not Found)", status = 404 }),
+            405 => StatusCode(405, new { message = "متد HTTP مجاز نیست (Method Not Allowed)", status = 405 }),
             409 => Conflict(new { message = "تداخل با وضعیت فعلی داده (Conflict)", status = 409 }),
+            415 => StatusCode(415, new { message = "نوع محتوای درخواست پشتیبانی نمی‌شود (Unsupported Media Type)", status = 415 }),
+            422 => UnprocessableEntity(new { message = "داده معتبر است اما قابل پردازش نیست (Unprocessable Entity)", status = 422 }),
+            429 => StatusCode(429, new { message = "تعداد درخواست‌ها بیش از حد مجاز است (Too Many Requests)", status = 429 }),
             500 => StatusCode(500, new { message = "خطای پیش‌بینی‌نشده در سرور (Internal Server Error)", status = 500 }),
+            502 => StatusCode(502, new { message = "پاسخ نامعتبر از سرویس بیرونی (Bad Gateway)", status = 502 }),
             _ => BadRequest(new
             {
-                message = "کد خطای پشتیبانی‌شده: 400، 401، 403، 404، 409، 500",
+                message = "کد خطای پشتیبانی‌شده: 400، 401، 403، 404، 405، 409، 415، 422، 429، 500، 502",
                 status = 400
             })
         };
