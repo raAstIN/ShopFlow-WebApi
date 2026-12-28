@@ -89,12 +89,12 @@ public class SystemController : ControllerBase
     {
         return code switch
         {
-            400 => BadRequest(new { message = "درخواست نامعتبر (Bad Request)", status = 400 }),
-            401 => Unauthorized(new { message = "عدم احراز هویت (Unauthorized)", status = 401 }),
-            403 => StatusCode(403, new { message = "دسترسی ممنوع (Forbidden)", status = 403 }),
-            404 => NotFound(new { message = "پیدا نشد (Not Found)", status = 404 }),
-            409 => Conflict(new { message = "تداخل در داده (Conflict)", status = 409 }),
-            500 => StatusCode(500, new { message = "خطای داخلی سرور (Internal Server Error)", status = 500 }),
+            400 => BadRequest(new { message = "درخواست نامعتبر است (Bad Request)", status = 400 }),
+            401 => Unauthorized(new { message = "احراز هویت انجام نشده است (Unauthorized)", status = 401 }),
+            403 => StatusCode(403, new { message = "شما به این بخش دسترسی ندارید (Forbidden)", status = 403 }),
+            404 => NotFound(new { message = "منبع مورد نظر پیدا نشد (Not Found)", status = 404 }),
+            409 => Conflict(new { message = "تداخل با وضعیت فعلی داده (Conflict)", status = 409 }),
+            500 => StatusCode(500, new { message = "خطای پیش‌بینی‌نشده در سرور (Internal Server Error)", status = 500 }),
             _ => BadRequest(new
             {
                 message = "کد خطای پشتیبانی‌شده: 400، 401، 403، 404، 409، 500",
