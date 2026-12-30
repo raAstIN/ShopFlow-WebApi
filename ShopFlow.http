@@ -1,0 +1,284 @@
+@host = http://localhost:5080
+@adminToken = PASTE_ADMIN_TOKEN_HERE
+@customerToken = PASTE_CUSTOMER_TOKEN_HERE
+
+### ریشه سرویس
+GET {{host}}/
+
+### مستندات Swagger
+GET {{host}}/swagger/v1/swagger.json
+
+# ==================== System ====================
+
+### سلامت سرویس
+GET {{host}}/api/system/health
+
+### آمار فروشگاه
+GET {{host}}/api/system/stats
+
+### ساعت سرور
+GET {{host}}/api/system/time
+
+### لیست Enumها
+GET {{host}}/api/system/enums
+
+### نمونه خطاها
+GET {{host}}/api/system/error/400
+###
+GET {{host}}/api/system/error/401
+###
+GET {{host}}/api/system/error/403
+###
+GET {{host}}/api/system/error/404
+###
+GET {{host}}/api/system/error/405
+###
+GET {{host}}/api/system/error/409
+###
+GET {{host}}/api/system/error/415
+###
+GET {{host}}/api/system/error/422
+###
+GET {{host}}/api/system/error/429
+###
+GET {{host}}/api/system/error/500
+###
+GET {{host}}/api/system/error/502
+
+### محدودیت نرخ درخواست (۳ بار در ۱۰ ثانیه)
+GET {{host}}/api/system/rate-limited
+###
+GET {{host}}/api/system/rate-limited
+###
+GET {{host}}/api/system/rate-limited
+###
+GET {{host}}/api/system/rate-limited
+
+# ==================== Products ====================
+
+### لیست محصولات
+GET {{host}}/api/products
+
+### صفحه‌بندی و مرتب‌سازی
+GET {{host}}/api/products?page=1&pageSize=2&sort=price_desc
+
+### فیلتر دسته‌بندی و جست‌وجو
+GET {{host}}/api/products?category=Digital&search=موبایل
+
+### جست‌وجو در نام
+GET {{host}}/api/products/search?name=لپ
+
+### فیلتر دسته‌بندی
+GET {{host}}/api/products/category/Digital
+
+### محصولات موجود
+GET {{host}}/api/products/available
+
+### تعداد محصولات
+GET {{host}}/api/products/count
+
+### یک محصول
+GET {{host}}/api/products/1
+
+### محصول ناموجود (404)
+GET {{host}}/api/products/999
+
+### افزودن محصول (201)
+POST {{host}}/api/products
+Content-Type: application/json
+
+{
+  "name": "کیبورد مکانیکال",
+  "category": "Digital",
+  "price": 2500000,
+  "stock": 5
+}
+
+### افزودن محصول نامعتبر (400)
+POST {{host}}/api/products
+Content-Type: application/json
+
+{
+  "name": "A",
+  "category": "",
+  "price": -10,
+  "stock": -1
+}
+
+### افزودن محصول تکراری (409)
+POST {{host}}/api/products
+Content-Type: application/json
+
+{
+  "name": "لپ‌تاپ",
+  "category": "Digital",
+  "price": 2500000,
+  "stock": 5
+}
+
+### ویرایش محصول
+PUT {{host}}/api/products/1
+Content-Type: application/json
+
+{
+  "name": "لپ‌تاپ حرفه‌ای",
+  "category": "Digital",
+  "price": 47000000,
+  "stock": 12
+}
+
+### اعمال تخفیف
+PATCH {{host}}/api/products/1/discount?percent=10
+
+### افزایش موجودی
+PATCH {{host}}/api/products/4/restock?amount=5
+
+### حذف محصول دارای سفارش (409)
+DELETE {{host}}/api/products/1
+
+# ==================== Users ====================
+
+### لیست کاربران
+GET {{host}}/api/users
+
+### فیلتر نقش
+GET {{host}}/api/users?role=Admin
+
+### یک کاربر
+GET {{host}}/api/users/1
+
+### ثبت‌نام
+POST {{host}}/api/users/register
+Content-Type: application/json
+
+{
+  "fullName": "علی تستی",
+  "email": "ali@example.com",
+  "password": "Pass1234"
+}
+
+### ثبت‌نام تکراری (409)
+POST {{host}}/api/users/register
+Content-Type: application/json
+
+{
+  "fullName": "مدیر تکراری",
+  "email": "admin@shopflow.local",
+  "password": "Pass1234"
+}
+
+### ورود مدیر (توکن را در adminToken قرار دهید)
+POST {{host}}/api/users/login
+Content-Type: application/json
+
+{
+  "email": "admin@shopflow.local",
+  "password": "Admin@1234"
+}
+
+### ورود مشتری (توکن را در customerToken قرار دهید)
+POST {{host}}/api/users/login
+Content-Type: application/json
+
+{
+  "email": "user@shopflow.local",
+  "password": "User@1234"
+}
+
+### ورود با رمز اشتباه (401)
+POST {{host}}/api/users/login
+Content-Type: application/json
+
+{
+  "email": "user@shopflow.local",
+  "password": "wrong-password"
+}
+
+### پروفایل من
+GET {{host}}/api/users/me
+Authorization: Bearer {{customerToken}}
+
+### ویرایش پروفایل من
+PUT {{host}}/api/users/me
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "fullName": "کاربر ویرایش‌شده"
+}
+
+### پنل مدیریت با توکن مدیر (200)
+GET {{host}}/api/users/admin-panel
+Authorization: Bearer {{adminToken}}
+
+### پنل مدیریت با توکن مشتری (403)
+GET {{host}}/api/users/admin-panel
+Authorization: Bearer {{customerToken}}
+
+### پنل مدیریت بدون توکن (401)
+GET {{host}}/api/users/admin-panel
+
+# ==================== Orders ====================
+
+### لیست سفارش‌ها
+GET {{host}}/api/orders
+
+### فیلتر وضعیت
+GET {{host}}/api/orders?status=Paid
+
+### وضعیت‌های مجاز سفارش
+GET {{host}}/api/orders/statuses
+
+### یک سفارش
+GET {{host}}/api/orders/1
+
+### سفارش‌های یک کاربر
+GET {{host}}/api/orders/user/2
+
+### ثبت سفارش (201)
+POST {{host}}/api/orders
+Content-Type: application/json
+
+{
+  "userId": 2,
+  "productId": 2,
+  "quantity": 2
+}
+
+### ثبت سفارش بدون موجودی (409)
+POST {{host}}/api/orders
+Content-Type: application/json
+
+{
+  "userId": 2,
+  "productId": 4,
+  "quantity": 1
+}
+
+### ویرایش تعداد سفارش در انتظار
+PUT {{host}}/api/orders/2
+Content-Type: application/json
+
+{
+  "quantity": 3
+}
+
+### تغییر وضعیت Pending به Paid
+PATCH {{host}}/api/orders/2/status?status=Paid
+
+### تغییر وضعیت نامعتبر (400)
+PATCH {{host}}/api/orders/2/status?status=Unknown
+
+### حذف سفارش
+DELETE {{host}}/api/orders/2
+
+# ==================== External ====================
+
+### نرخ تبدیل ارز
+GET {{host}}/api/external/exchange-rate?from=USD&to=EUR
+
+### کد ارز نامعتبر (400)
+GET {{host}}/api/external/exchange-rate?from=US&to=EUR
+
+### فهرست ارزها
+GET {{host}}/api/external/currencies
