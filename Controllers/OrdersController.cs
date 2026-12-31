@@ -233,6 +233,36 @@ public class OrdersController : ControllerBase
     }
 
     /// <summary>
+    /// دریافت رسید خلاصه یک سفارش
+    /// </summary>
+    [HttpGet("{id:int}/receipt")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetReceipt(int id)
+    {
+        var order = await _db.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == id);
+        if (order is null)
+            return NotFound(new { message = "سفارش پیدا نشد", status = 404 });
+
+        var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == order.UserId);
+        var product = await _db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == order.ProductId);
+
+        return Ok(new
+        {
+            receiptNumber = $"SF-{order.Id:000000}",
+            issuedAt = DateTime.Now,
+            orderId = order.Id,
+            status = order.Status,
+            createdAt = order.CreatedAt,
+            customer = user is null ? null : new { user.Id, user.FullName, user.Email },
+            product = product is null ? null : new { product.Id, product.Name, product.Category },
+            quantity = order.Quantity,
+            unitPrice = product?.Price,
+            totalPrice = order.TotalPrice
+        });
+    }
+
+    /// <summary>
     /// حذف سفارش و بازگرداندن موجودی انبار
     /// </summary>
     [HttpDelete("{id:int}")]

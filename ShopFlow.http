@@ -269,6 +269,9 @@ PATCH {{host}}/api/orders/2/status?status=Paid
 ### تغییر وضعیت نامعتبر (400)
 PATCH {{host}}/api/orders/2/status?status=Unknown
 
+### رسید خلاصه سفارش
+GET {{host}}/api/orders/1/receipt
+
 ### حذف سفارش
 DELETE {{host}}/api/orders/2
 
