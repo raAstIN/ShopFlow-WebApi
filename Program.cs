@@ -195,6 +195,7 @@ var app = builder.Build();
 
 // ---------- Middleware pipeline ----------
 app.UseMiddleware<ExceptionHandlingMiddleware>();
+app.UseMiddleware<RequestLoggingMiddleware>();
 
 app.UseSwagger();
 app.UseSwaggerUI();
