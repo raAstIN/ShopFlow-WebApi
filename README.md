@@ -172,6 +172,7 @@ Authorization: Bearer <token>
 | POST | `/api/orders` | ثبت سفارش و کاهش موجودی | 201، 400، 404، 409 |
 | PUT | `/api/orders/{id}` | ویرایش تعداد سفارش Pending | 200، 400، 404، 409 |
 | PATCH | `/api/orders/{id}/status?status=` | تغییر وضعیت طبق چرخه مجاز | 200، 400، 404، 409 |
+| GET | `/api/orders/{id}/receipt` | رسید خلاصه سفارش | 200، 404 |
 | DELETE | `/api/orders/{id}` | حذف سفارش و بازگشت موجودی | 204، 404 |
 
 ### System — `/api/system`
